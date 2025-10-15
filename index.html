@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Pokédex</title>
+    <!-- Favicon adicionado: uma Pokébola em SVG para carregar instantaneamente. -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23f00' d='M50,2 a48,48 0 0 1 0,96 h0 V50 Z'/%3E%3Cpath fill='%23fff' d='M50,98 a48,48 0 0 1 0,-96 h0 V50 Z'/%3E%3Ccircle cx='50' cy='50' r='48' fill='none' stroke='%23000' stroke-width='4'/%3E%3Cpath d='M2,50 h96' stroke='%23000' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='15' fill='%23fff' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS para estilização rápida -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Importando uma fonte com estilo pixelado -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Estilo customizado para a fonte e aparência geral */
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-color: #333;
+            -webkit-user-select: none; /* Safari */
+            -ms-user-select: none; /* IE 10+ */
+            user-select: none;
+        }
+
+        /* Efeito de "scan line" para a tela da Pokédex */
+        .screen-glare::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(255, 255, 255, 0.15) 2px, transparent 2px);
+            background-size: 100% 4px;
+            pointer-events: none; /* Garante que os cliques passem pelo efeito */
+        }
+        
+        .nav-btn.active {
+            box-shadow: 0 0 15px 5px rgba(255, 255, 255, 0.7);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 bg-gray-800">
+
+    <!-- Container principal da Pokédex -->
+    <main class="grid grid-cols-1 lg:grid-cols-2 max-w-4xl w-full bg-red-600 rounded-xl shadow-2xl overflow-hidden border-4 border-black">
+        
+        <!-- Painel Esquerdo (Tela e Controles) -->
+        <div class="p-4 bg-red-700 border-r-4 border-black flex flex-col">
+            <!-- Header do painel esquerdo com as luzes de navegação -->
+            <div class="flex items-center mb-4">
+                <div class="w-16 h-16 bg-blue-400 rounded-full border-4 border-white shadow-inner"></div>
+                <!-- Botões de Navegação -->
+                <button id="nav-pokedex" class="nav-btn w-6 h-6 bg-red-500 rounded-full border-2 border-white ml-2 cursor-pointer transition-all duration-200"></button>
+                <button id="nav-types" class="nav-btn w-6 h-6 bg-yellow-400 rounded-full border-2 border-white ml-2 cursor-pointer transition-all duration-200"></button>
+                <button id="nav-search" class="nav-btn w-6 h-6 bg-green-500 rounded-full border-2 border-white ml-2 cursor-pointer transition-all duration-200"></button>
+            </div>
+
+            <!-- Tela Principal -->
+            <div class="relative bg-gray-200 w-full h-64 rounded-lg border-4 border-black p-4 flex flex-col items-center justify-center screen-glare mb-4 shadow-inner">
+                <img id="pokemon-image" src="https://placehold.co/150x150/e0e0e0/333?text=Pokemon" alt="Imagem do Pokémon" class="max-h-full max-w-full">
+            </div>
+            
+            <div id="pokemon-name-display" class="bg-black text-white text-center py-2 rounded-md border-2 border-gray-400 text-lg mb-4">
+                POKEMON
+            </div>
+
+            <!-- Controles -->
+            <div class="flex items-center justify-between">
+                <div class="w-12 h-12 bg-red-500 rounded-full border-2 border-black"></div>
+                <div class="grid grid-cols-3 w-24 h-24">
+                    <div></div>
+                    <button id="prev-btn" class="bg-gray-800 border-2 border-black active:bg-gray-600"></button>
+                    <div></div>
+                    <button id="prev-btn-alias" class="bg-gray-800 border-2 border-black active:bg-gray-600"></button>
+                    <div class="bg-gray-800 border-y-2 border-black"></div>
+                    <button id="next-btn-alias" class="bg-gray-800 border-2 border-black active:bg-gray-600"></button>
+                    <div></div>
+                    <button id="next-btn" class="bg-gray-800 border-2 border-black active:bg-gray-600"></button>
+                    <div></div>
+                </div>
+                <div class="grid grid-cols-2 gap-1">
+                    <div class="w-12 h-1 bg-black rounded-full"></div>
+                    <div class="w-12 h-1 bg-black rounded-full col-start-2"></div>
+                    <div class="w-12 h-1 bg-black rounded-full"></div>
+                    <div class="w-12 h-1 bg-black rounded-full col-start-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Painel Direito (Informações, Lista e Telas de Navegação) -->
+        <div class="p-4 bg-red-600 flex flex-col">
+            
+            <!-- Tela Pokédex (padrão) -->
+            <div id="view-pokedex">
+                <div class="bg-green-900 text-white p-4 rounded-lg border-2 border-black min-h-[180px] mb-4 text-sm">
+                    <h3 class="text-lg mb-2">Info:</h3>
+                    <p><strong>Tipo:</strong> <span id="pokemon-type">--</span></p>
+                    <p class="mt-2"><strong>Descrição:</strong></p>
+                    <p id="pokemon-description">Adicione seus Pokémon para vê-los aqui!</p>
+                </div>
+            </div>
+
+            <!-- Tela de Filtro por Tipo -->
+            <div id="view-types" class="hidden">
+                 <div class="bg-green-900 text-white p-4 rounded-lg border-2 border-black min-h-[180px] mb-4 text-sm">
+                    <h3 class="text-lg mb-2">Filtrar por Tipo:</h3>
+                    <div id="type-buttons-container" class="grid grid-cols-3 gap-2 mt-4">
+                        <!-- Botões de tipo serão inseridos aqui -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tela de Busca -->
+            <div id="view-search" class="hidden">
+                <div class="bg-green-900 text-white p-4 rounded-lg border-2 border-black min-h-[180px] mb-4 text-sm">
+                    <h3 class="text-lg mb-2">Buscar Pokémon:</h3>
+                    <input type="text" id="search-input" placeholder="Digite o nome..." class="w-full bg-gray-200 text-black p-2 rounded border-2 border-black mt-4 text-sm focus:outline-none">
+                </div>
+            </div>
+
+            <!-- Lista de Pokémon (compartilhada entre as telas) -->
+            <div class="bg-gray-800 p-2 rounded-lg border-2 border-black flex-grow">
+                <h3 class="text-white text-center mb-2">Pokémon Capturados</h3>
+                <ul id="pokemon-list" class="bg-gray-200 p-2 rounded h-64 overflow-y-auto">
+                    <!-- A lista de Pokémon será inserida aqui -->
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- ÁREA DE DADOS ---
+        // Adicione seus Pokémon aqui!
+        // Siga o modelo: id, nome, tipo(s), descrição e o link da imagem.
+        // --- ATUALIZAÇÃO ---
+        // Os links das imagens foram corrigidos para as extensões .jpeg e .png corretas.
+        const pokemons = [
+            {
+                id: 1,
+                name: "Rhinleaf",
+                types: ["Planta"],
+                description: "Um Pokémon inicial do tipo Planta. Sua couraça é tão dura quanto folhas antigas.",
+                imageUrl: "img/rhinleaf.jpeg"
+            },
+            {
+                id: 2,
+                name: "Verdurion",
+                types: ["Planta"],
+                description: "A evolução de Rhinleaf. Desenvolve uma carapaça mais resistente e espinhos afiados.",
+                imageUrl: "img/verdurion.jpeg"
+            },
+            {
+                id: 3,
+                name: "Steelceront",
+                types: ["Planta", "Aço"],
+                description: "A forma final de Rhinleaf. Sua carapaça adquire propriedades metálicas, tornando-o um defensor formidável.",
+                imageUrl: "img/steelceront.jpeg"
+            },
+            {
+                id: 4,
+                name: "Babyfirus",
+                types: ["Fogo"],
+                description: "Um Pokémon inicial do tipo Fogo, conhecido por sua natureza brincalhona e a pequena chama em sua cauda.",
+                imageUrl: "img/babyfirus.png"
+            },
+            {
+                id: 5,
+                name: "Usinfirus",
+                types: ["Fogo"],
+                description: "A evolução de Babyfirus. Suas chamas se tornam mais intensas e seu corpo mais robusto.",
+                imageUrl: "img/usinfirus.png"
+            },
+            {
+                id: 6,
+                name: "Lionfirus",
+                types: ["Fogo", "Sombrio"],
+                description: "A evolução de Usinfirus. Adota uma postura mais agressiva e aprende a controlar chamas sombrias.",
+                imageUrl: "img/lionfirus.png"
+            },
+            {
+                id: 7,
+                name: "Ragnusfirus",
+                types: ["Fogo", "Dragão"],
+                description: "Uma forma poderosa da linha Firus, com características de dragão e um poder de fogo devastador.",
+                imageUrl: "img/ragnusfirus.png"
+            },
+            {
+                id: 8,
+                name: "Crocofly",
+                types: ["Água", "Voador"],
+                description: "O Pokémon inicial do tipo Água. Apesar de pequeno, consegue planar por curtas distâncias com suas asas.",
+                imageUrl: "img/crocofly.jpeg"
+            },
+            {
+                id: 10,
+                name: "Crocogator",
+                types: ["Água", "Voador"],
+                description: "A evolução final de Crocofly. Um predador ágil tanto na água quanto no ar.",
+                imageUrl: "img/crocogator.jpeg"
+            },
+            {
+                id: 11,
+                name: "Frigopup",
+                types: ["Gelo"],
+                description: "Um Pokémon filhote do tipo Gelo. Seu pelo branco o camufla perfeitamente na neve.",
+                imageUrl: "img/frigopup.jpeg"
+            },
+            {
+                id: 12,
+                name: "Iceweiller",
+                types: ["Gelo", "Sombrio"],
+                description: "A evolução de Frigopup. Um caçador noturno das tundras, ágil e silencioso.",
+                imageUrl: "img/iceweiller.jpeg"
+            },
+            {
+                id: 13,
+                name: "Gallorock",
+                types: ["Pedra"],
+                description: "Seu corpo é coberto por uma plumagem que se assemelha a rochas, oferecendo grande defesa.",
+                imageUrl: "img/gallorock.jpeg"
+            },
+            {
+                id: 14,
+                name: "Rochicken",
+                types: ["Pedra", "Normal"],
+                description: "A evolução de Gallorock. Suas pernas fortes são capazes de esmagar pedras com um único chute.",
+                imageUrl: "img/rochicken.jpeg"
+            },
+            {
+                id: 15,
+                name: "Flystone",
+                types: ["Pedra", "Voador"],
+                description: "A evolução final de Gallorock. Suas asas de rocha são pesadas, mas podem gerar ventos poderosos.",
+                imageUrl: "img/flystone.jpeg"
+            },
+            {
+                id: 19,
+                name: "Fadelis",
+                types: ["Fada"],
+                description: "Um Pokémon gracioso que vive em florestas encantadas. Dizem que sua presença traz boa sorte.",
+                imageUrl: "img/fadelis.png"
+            },
+            {
+                id: 24,
+                name: "Dracoflame",
+                types: ["Fogo", "Dragão"],
+                description: "Um pequeno dragão cujo corpo está sempre em chamas. É mais dócil do que aparenta.",
+                imageUrl: "img/dracoflame.jpeg"
+            },
+            {
+                id: 25,
+                name: "Pyrodrakos",
+                types: ["Fogo", "Dragão"],
+                description: "A imponente evolução de Dracoflame. Seu rugido pode ser ouvido a quilômetros e seu sopro derrete montanhas.",
+                imageUrl: "img/pyrodrakos.jpeg"
+            },
+            {
+                id: 28,
+                name: "Eletrikzap",
+                types: ["Elétrico", "Voador"],
+                description: "Este Pokémon acumula eletricidade estática em suas penas e a descarrega em voos rasantes.",
+                imageUrl: "img/eletrikzap.png"
+            },
+            {
+                id: 39,
+                name: "Cellmal",
+                types: ["Psíquico", "Aço"],
+                description: "Um ser enigmático com um corpo metálico e poderes psíquicos que distorcem a realidade ao seu redor.",
+                imageUrl: "img/cellmal.jpeg"
+            },
+            {
+                id: 40,
+                name: "Guaxground",
+                types: ["Terra"],
+                description: "Este Pokémon guaxinim é um mestre em cavar túneis. Constrói complexos sistemas subterrâneos.",
+                imageUrl: "img/guaxground.jpeg"
+            },
+             {
+                id: 41,
+                name: "Flybon",
+                types: ["Voador", "Normal"],
+                description: "Um pequeno pássaro conhecido por seu canto melodioso e sua natureza amigável.",
+                imageUrl: "img/flybon.jpeg"
+            },
+            {
+                id: 42,
+                name: "Failsbird",
+                types: ["Normal"],
+                description: "Apesar do nome, este Pokémon é extremamente resiliente e nunca desiste de uma batalha.",
+                imageUrl: "img/failsbird.jpeg"
+            },
+            {
+                id: 44,
+                name: "Bullght",
+                types: ["Lutador"],
+                description: "Um jovem touro que treina incansavelmente para fortalecer seus músculos e sua determinação.",
+                imageUrl: "img/bullght.jpeg"
+            },
+            {
+                id: 45,
+                name: "Tourel",
+                types: ["Lutador", "Elétrico"],
+                description: "A evolução de Bullght. Seus chifres geram uma poderosa corrente elétrica durante a investida.",
+                imageUrl: "img/tourel.jpeg"
+            },
+            {
+                id: 46,
+                name: "Fightbull",
+                types: ["Lutador", "Elétrico"],
+                description: "A forma final de Bullght. Um guerreiro orgulhoso que combina força bruta com choques paralisantes.",
+                imageUrl: "img/fightbull.jpeg"
+            },
+            {
+                id: 47,
+                name: "Liliks",
+                types: ["Normal"],
+                description: "Um Pokémon felino curioso e ágil. Gosta de perseguir pequenos objetos brilhantes.",
+                imageUrl: "img/liliks.jpeg"
+            },
+            {
+                id: 48,
+                name: "Leoniks",
+                types: ["Normal", "Fada"],
+                description: "A evolução de Liliks. Adquire poderes do tipo Fada, tornando-se um protetor de seu território.",
+                imageUrl: "img/leoniks.jpeg"
+            },
+            {
+                id: 49,
+                name: "Lipiniks",
+                types: ["Fada", "Psíquico"],
+                description: "A evolução final de Liliks. Seus poderes psíquicos e de fada o tornam um oponente misterioso e poderoso.",
+                imageUrl: "img/lipiniks.jpeg"
+            },
+            {
+                id: 50,
+                name: "Mausecutt",
+                types: ["Normal"],
+                description: "Rápido e sorrateiro, este Pokémon rato é conhecido por sua habilidade de encontrar comida nos lugares mais inusitados.",
+                imageUrl: "img/mausecutt.png"
+            },
+            {
+                id: 52,
+                name: "Sandirouse",
+                types: ["Terra"],
+                description: "Vive em desertos e consegue se mover sob a areia com grande velocidade para surpreender suas presas.",
+                imageUrl: "img/sandrouse.png"
+            },
+            {
+                id: 53,
+                name: "Bugsteon",
+                types: ["Inseto"],
+                description: "Um Pokémon inseto com uma carapaça resistente. Vive em grandes colônias dentro de árvores.",
+                imageUrl: "img/bugsteon.jpeg"
+            },
+            {
+                id: 54,
+                name: "Rabuco",
+                types: ["Dragão", "Água"],
+                description: "Um dragão aquático que habita o fundo de lagos. É reverenciado como um guardião das águas.",
+                imageUrl: "img/rabuco.jpeg"
+            },
+            {
+                id: 55,
+                name: "Eletrileo",
+                types: ["Elétrico"],
+                description: "A primeira forma de uma linhagem de leões elétricos. Sua juba crepita com eletricidade estática.",
+                imageUrl: "img/eletrileo.jpeg"
+            },
+            {
+                id: 56,
+                name: "Electrifairlion",
+                types: ["Elétrico", "Fada"],
+                description: "A evolução de Eletrileo. Sua juba brilha com uma energia mística que acalma outros Pokémon.",
+                imageUrl: "img/electrifairlion.jpeg"
+            },
+            {
+                id: 57,
+                name: "Electrilion",
+                types: ["Elétrico", "Dragão"],
+                description: "A forma final de Eletrileo. Um rei majestoso cujo rugido soa como uma tempestade e invoca relâmpagos.",
+                imageUrl: "img/electrilion.jpeg"
+            }
+        ];
+
+        // --- LÓGICA DA APLICAÇÃO ---
+
+        // Elementos do DOM
+        const pokemonImage = document.getElementById('pokemon-image');
+        const pokemonNameDisplay = document.getElementById('pokemon-name-display');
+        const pokemonType = document.getElementById('pokemon-type');
+        const pokemonDescription = document.getElementById('pokemon-description');
+        const pokemonList = document.getElementById('pokemon-list');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtnAlias = document.getElementById('prev-btn-alias');
+        const nextBtnAlias = document.getElementById('next-btn-alias');
+        
+        // Navegação
+        const navPokedex = document.getElementById('nav-pokedex');
+        const navTypes = document.getElementById('nav-types');
+        const navSearch = document.getElementById('nav-search');
+        const viewPokedex = document.getElementById('view-pokedex');
+        const viewTypes = document.getElementById('view-types');
+        const viewSearch = document.getElementById('view-search');
+        const typeButtonsContainer = document.getElementById('type-buttons-container');
+        const searchInput = document.getElementById('search-input');
+
+        let currentPokemonIndex = 0;
+        let currentlyDisplayedPokemons = [...pokemons];
+
+        // --- FUNÇÕES DE VISUALIZAÇÃO ---
+
+        function displayPokemon(index) {
+            if (currentlyDisplayedPokemons.length === 0) {
+                showEmptyState();
+                return;
+            }
+
+            if (index < 0 || index >= currentlyDisplayedPokemons.length) index = 0;
+            
+            const pokemon = currentlyDisplayedPokemons[index];
+            pokemonImage.style.opacity = 0;
+            setTimeout(() => {
+                pokemonImage.src = pokemon.imageUrl;
+                pokemonImage.alt = pokemon.name;
+                
+                // Adiciona um "escutador" de erro. Se a imagem não carregar, ele executa essa função.
+                pokemonImage.onerror = () => {
+                    console.error(`Imagem não encontrada em: ${pokemon.imageUrl}`);
+                    // Substitui a imagem quebrada por uma imagem temporária
+                    pokemonImage.src = `https://placehold.co/150x150/e0e0e0/333?text=${pokemon.name}`;
+                };
+
+                pokemonNameDisplay.textContent = `${pokemon.id.toString().padStart(3, '0')} - ${pokemon.name.toUpperCase()}`;
+                pokemonType.textContent = pokemon.types.join(' / ');
+                pokemonDescription.textContent = pokemon.description;
+                pokemonImage.style.opacity = 1;
+            }, 200);
+            
+            currentPokemonIndex = index;
+            updateActiveListItem();
+        }
+
+        function showEmptyState() {
+             pokemonImage.src = "https://placehold.co/150x150/e0e0e0/333?text=Adicione";
+             pokemonNameDisplay.textContent = "POKÉDEX VAZIA";
+             pokemonType.textContent = "--";
+             pokemonDescription.textContent = "Adicione seus Pokémon na seção 'ÁREA DE DADOS' do código para começar.";
+        }
+
+        function populatePokemonList(list) {
+            pokemonList.innerHTML = '';
+            list.forEach((pokemon) => {
+                const listItem = document.createElement('li');
+                listItem.textContent = pokemon.name;
+                listItem.className = 'p-1 cursor-pointer hover:bg-yellow-200 rounded text-sm';
+                listItem.addEventListener('click', () => {
+                    const originalIndex = currentlyDisplayedPokemons.findIndex(p => p.id === pokemon.id);
+                    displayPokemon(originalIndex);
+                });
+                pokemonList.appendChild(listItem);
+            });
+            updateActiveListItem();
+        }
+
+        function updateActiveListItem() {
+            const listItems = document.querySelectorAll('#pokemon-list li');
+            const currentPokemon = currentlyDisplayedPokemons[currentPokemonIndex];
+            listItems.forEach(item => {
+                if (currentPokemon && item.textContent === currentPokemon.name) {
+                    item.classList.add('bg-yellow-300', 'font-bold');
+                } else {
+                    item.classList.remove('bg-yellow-300', 'font-bold');
+                }
+            });
+        }
+
+        // --- FUNÇÕES DE NAVEGAÇÃO E FILTRO ---
+
+        function changeView(viewName) {
+            viewPokedex.classList.add('hidden');
+            viewTypes.classList.add('hidden');
+            viewSearch.classList.add('hidden');
+            
+            navPokedex.classList.remove('active');
+            navTypes.classList.remove('active');
+            navSearch.classList.remove('active');
+            
+            if (viewName === 'pokedex') {
+                viewPokedex.classList.remove('hidden');
+                navPokedex.classList.add('active');
+                currentlyDisplayedPokemons = [...pokemons];
+            } else if (viewName === 'types') {
+                viewTypes.classList.remove('hidden');
+                navTypes.classList.add('active');
+            } else if (viewName === 'search') {
+                viewSearch.classList.remove('hidden');
+                navSearch.classList.add('active');
+                currentlyDisplayedPokemons = [...pokemons];
+            }
+            populatePokemonList(currentlyDisplayedPokemons);
+            displayPokemon(0);
+        }
+
+        function initializeTypeButtons() {
+            const allTypes = [...new Set(pokemons.flatMap(p => p.types))];
+            typeButtonsContainer.innerHTML = '';
+            
+            const allBtn = document.createElement('button');
+            allBtn.textContent = 'Todos';
+            allBtn.className = 'bg-gray-500 text-white p-2 rounded text-xs';
+            allBtn.onclick = () => {
+                currentlyDisplayedPokemons = [...pokemons];
+                populatePokemonList(currentlyDisplayedPokemons);
+                displayPokemon(0);
+            };
+            typeButtonsContainer.appendChild(allBtn);
+
+            allTypes.forEach(type => {
+                const btn = document.createElement('button');
+                btn.textContent = type;
+                btn.className = 'bg-blue-500 text-white p-2 rounded text-xs'; // Estilo genérico
+                btn.onclick = () => {
+                    currentlyDisplayedPokemons = pokemons.filter(p => p.types.includes(type));
+                    populatePokemonList(currentlyDisplayedPokemons);
+                    displayPokemon(0);
+                };
+                typeButtonsContainer.appendChild(btn);
+            });
+        }
+        
+        // --- EVENT LISTENERS ---
+
+        function setupEventListeners() {
+            navPokedex.addEventListener('click', () => changeView('pokedex'));
+            navTypes.addEventListener('click', () => changeView('types'));
+            navSearch.addEventListener('click', () => changeView('search'));
+
+            const showNext = () => displayPokemon((currentPokemonIndex + 1) % currentlyDisplayedPokemons.length);
+            const showPrev = () => displayPokemon((currentPokemonIndex - 1 + currentlyDisplayedPokemons.length) % currentlyDisplayedPokemons.length);
+            
+            nextBtn.addEventListener('click', showNext);
+            nextBtnAlias.addEventListener('click', showNext);
+            prevBtn.addEventListener('click', showPrev);
+            prevBtnAlias.addEventListener('click', showPrev);
+
+            searchInput.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                currentlyDisplayedPokemons = pokemons.filter(p => p.name.toLowerCase().includes(searchTerm));
+                populatePokemonList(currentlyDisplayedPokemons);
+                displayPokemon(0);
+            });
+        }
+        
+        // --- INICIALIZAÇÃO ---
+
+        window.onload = () => {
+            setupEventListeners();
+            currentlyDisplayedPokemons = [...pokemons]; // Carrega todos os pokemons
+            populatePokemonList(currentlyDisplayedPokemons);
+            initializeTypeButtons();
+            changeView('pokedex'); // Começa na tela principal
+        };
+    </script>
+</body>
+</html>
+
+
